@@ -80,3 +80,41 @@ jobs:
             *.png
             setup.log
           compression-level: 0
+  # Eén release per versienummer uit Cargo.toml, en alleen als alles hierboven slaagt.
+  release:
+    needs: [test, build]
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kronos-Converter-Setup
+          path: out
+      - name: Release maken
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n 1)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag bestaat al; hoog de versie in Cargo.toml op voor een nieuwe release."
+            exit 0
+          fi
+          exe=out/dist/Kronos-Converter-Setup.exe
+          cat > notes.md <<EOF
+          Zet YouTube-video's en eigen bestanden om naar 25 formaten, zoals MP3, MP4, MKV, WebM, WAV en FLAC.
+
+          **Installeren:** download \`Kronos-Converter-Setup.exe\` hieronder en open het. De app installeert en start vanzelf. Alleen voor Windows 10 en 11 (64-bit).
+
+          De installer is niet ondertekend. Zegt Windows "Windows heeft uw pc beschermd", kies dan **Meer informatie** en **Toch uitvoeren**.
+
+          SHA-256: \`$(sha256sum "$exe" | cut -d' ' -f1)\`
+          EOF
+          gh release create "$tag" "$exe" --target "$GITHUB_SHA" --title "Kronos Converter $version" --notes-file notes.md
