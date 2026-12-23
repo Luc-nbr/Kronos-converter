@@ -21,6 +21,8 @@ $target = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath
 if ($target -ne "$app\Kronos Converter.exe") { throw "snelkoppeling wijst naar $target" }
 
 & "$app\tools\ffmpeg.exe" -v error -y -f lavfi -i testsrc=duration=2 -f lavfi -i sine=duration=2 clip.mkv
+# Doe alsof de installer al maanden oud is, zodat ook het bijwerken wordt getest.
+Invoke-WebRequest https://github.com/yt-dlp/yt-dlp/releases/download/2026.03.17/yt-dlp.exe -OutFile "$app\tools\yt-dlp.exe"
 $before = & "$app\tools\yt-dlp.exe" --version
 # Een omgevingsvariabele negeert WebView2 hier; beleid van de testmachine niet.
 $policy = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
@@ -48,7 +50,9 @@ try {
   if (Test-Path app.log) { Get-Content app.log -Tail 25 }
   if (-not $run.HasExited) { $run.Kill() }
 }
-Write-Host "yt-dlp: $before -> $(& "$app\tools\yt-dlp.exe" --version)"
+$after = & "$app\tools\yt-dlp.exe" --version
+Write-Host "yt-dlp: $before -> $after"
+if ($after -le $before) { throw 'yt-dlp is niet bijgewerkt' }
 Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
 foreach ($i in 1..20) { if (-not (Test-Path $app)) { break }; Start-Sleep 1 }
 if ((Test-Path $app) -or (Test-Path $lnk)) { throw 'verwijderen laat bestanden achter' }
