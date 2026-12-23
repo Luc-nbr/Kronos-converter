@@ -7,7 +7,7 @@
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "title": "Kronos Converter", "width": 820, "height": 860, "minWidth": 380, "minHeight": 480 }
+      { "title": "Kronos Converter", "width": 820, "height": 860, "minWidth": 380, "minHeight": 480, "center": true, "preventOverflow": true }
     ],
     "security": {
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost"
