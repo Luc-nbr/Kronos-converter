@@ -75,7 +75,29 @@ fn reveal(jobs: Jobs, id: u32) -> Result<(), String> {
     }
 }
 
+/// Zonder console zou een fout bij het opstarten onzichtbaar zijn: dan "opent de app niet".
+#[cfg(windows)]
+fn show_panics() {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(window: isize, text: *const u16, title: *const u16, kind: u32) -> i32;
+    }
+    let main = std::thread::current().id();
+    std::panic::set_hook(Box::new(move |info| {
+        eprintln!("{info}");
+        if std::thread::current().id() == main {
+            let wide = |s: &str| std::ffi::OsStr::new(s).encode_wide().chain([0]).collect::<Vec<u16>>();
+            let text = wide(&format!("Kronos Converter kan niet verder. Stuur een foto van deze melding door.\n\n{info}"));
+            // SAFETY: beide teksten eindigen op nul en blijven tijdens de aanroep bestaan.
+            unsafe { MessageBoxW(0, text.as_ptr(), wide("Kronos Converter").as_ptr(), 0x10) };
+        }
+    }));
+}
+
 fn main() {
+    #[cfg(windows)]
+    show_panics();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {

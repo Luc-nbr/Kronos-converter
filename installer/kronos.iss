@@ -66,6 +66,13 @@ begin
     or RegQueryStringValue(HKCU, 'Software\' + Key, 'pv', V)) and (V <> '') and (V <> '0.0.0.0');
 end;
 
+{ Zonder andere pagina's toont Inno deze toch, ondanks DisableReadyPage. Klik zelf door: openen is genoeg. }
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpReady) and not WizardSilent then
+    WizardForm.NextButton.OnClick(WizardForm.NextButton);
+end;
+
 { Tauri tekent zijn venster met WebView2. Windows 11 heeft dat al; op een oude Windows 10 halen we het op. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var

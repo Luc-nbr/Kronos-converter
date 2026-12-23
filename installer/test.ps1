@@ -14,6 +14,16 @@ if ($old) {
   Start-Sleep 8
 }
 Install (Resolve-Path dist\Kronos-Converter-Setup.exe).Path
+# En nog eens met een dubbelklik, zonder stille opties: moet zonder klikken eindigen in een draaiende app.
+Start-Process explorer.exe "`"$(Resolve-Path dist\Kronos-Converter-Setup.exe)`""
+$open = $null
+foreach ($i in 1..60) { Start-Sleep 1; $open = Get-Process 'Kronos Converter' -ErrorAction Ignore | Where-Object MainWindowTitle; if ($open) { break } }
+if (-not $open) { throw 'na een dubbelklik op de installer opent de app niet' }
+Write-Host "Dubbelklik: app open na $i s."
+Start-Sleep 3
+$open.CloseMainWindow() | Out-Null
+if (-not $open.WaitForExit(15000)) { throw 'app sluit niet' }
+while (Get-Process Kronos-Converter-Setup* -ErrorAction Ignore) { Start-Sleep 1 }
 if ($old) { Write-Host 'Over versie 1 heen geïnstalleerd.' }
 $extra = Get-ChildItem $app -Name | Where-Object { $_ -notin 'Kronos Converter.exe', 'tools', 'unins000.exe', 'unins000.dat' }
 if ($extra) { throw "resten van versie 1: $extra" }
