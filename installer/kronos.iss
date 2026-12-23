@@ -23,6 +23,7 @@ OutputBaseFilename=Kronos-Converter-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupLogging=yes
 
 [Languages]
 Name: "nl"; MessagesFile: "compiler:Languages\Dutch.isl"
@@ -48,7 +49,7 @@ Name: "{autoprograms}\Kronos Converter"; Filename: "{app}\Kronos Converter.exe"
 Name: "{autodesktop}\Kronos Converter"; Filename: "{app}\Kronos Converter.exe"
 
 [Run]
-Filename: "{app}\Kronos Converter.exe"; Flags: nowait; Check: Opened or not WizardSilent
+Filename: "{app}\Kronos Converter.exe"; Flags: nowait; Check: Opened
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -78,8 +79,12 @@ var
   Code: Integer;
 begin
   Result := True;
-  if not WizardSilent then
+  Log(Format('Opdrachtregel: %s, stil: %d', [GetCmdTail, Ord(WizardSilent)]));
+  if Pos('SILENT', Uppercase(GetCmdTail)) = 0 then
+  begin
     Result := not Exec(ExpandConstant('{srcexe}'), '/SILENT /KRONOSOPEN', '', SW_SHOWNORMAL, ewNoWait, Code);
+    Log(Format('Opnieuw gestart: %d, code %d %s', [Ord(not Result), Code, SysErrorMessage(Code)]));
+  end;
 end;
 
 { Tauri tekent zijn venster met WebView2. Windows 11 heeft dat al; op een oude Windows 10 halen we het op. }

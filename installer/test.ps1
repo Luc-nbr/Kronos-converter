@@ -23,6 +23,7 @@ if (-not $open) {
   $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object Drawing.Bitmap $s.Width, $s.Height
   [Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$PWD\mislukt.png")
   Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
+  Get-ChildItem $env:TEMP -Filter 'Setup Log*.txt' | Sort-Object LastWriteTime | Select-Object -Last 2 | ForEach-Object { "--- $($_.Name)"; Get-Content $_ | Select-Object -First 45 }
   throw 'na een dubbelklik op de installer opent de app niet'
 }
 Write-Host "Dubbelklik: app open na $i s."
