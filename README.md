@@ -5,18 +5,20 @@ Zet YouTube-video's en eigen bestanden om naar andere formaten. De app draait op
 **Video:** MP4, MKV, WebM, MOV, M4V, AVI, WMV, FLV, MPG, TS, 3GP, OGV, GIF
 **Audio:** MP3, M4A, AAC, OGG, Opus, WMA, MP2, AC3, WAV, AIFF, FLAC, ALAC
 
-## Starten
+## Installeren op Windows
 
-Je hebt [Python](https://www.python.org/downloads/) 3.10 of nieuwer nodig. De rest, ook ffmpeg, wordt automatisch geïnstalleerd.
+Open `Kronos-Converter-Setup.exe`. Alles zit erin; na de installatie start de converter vanzelf en staat er een snelkoppeling op je bureaublad.
+De installer is niet ondertekend, dus Windows kan waarschuwen: kies **Meer informatie** en dan **Toch uitvoeren**.
 
-- **Windows:** dubbelklik op `start.bat`
-- **Mac of Linux:** voer `./start.sh` uit
+GitHub Actions bouwt en test de installer bij elke push (workflow *Windows-installer*, onder *Artifacts*).
 
-Daarna opent http://127.0.0.1:8765. Is die poort bezet, start dan met `.venv/bin/python app.py --port 9000`.
+## Mac of Linux
+
+Installeer [Python](https://www.python.org/downloads/) 3.10 of nieuwer en voer `./start.sh` uit. Daarna opent http://127.0.0.1:8765.
 
 ## Goed om te weten
 
-- YouTube verandert regelmatig. Werkt downloaden niet meer, start dan opnieuw: het startscript haalt de nieuwste yt-dlp op.
+- YouTube verandert regelmatig. Werkt downloaden niet meer, sluit de app dan en start opnieuw: bij het starten wordt yt-dlp bijgewerkt.
 - Een link naar een afspeellijst zet alleen de ene video om.
 - Boven 1080p levert YouTube meestal geen H.264. MP4 moet dan opnieuw gecodeerd worden, wat langer duurt; MKV niet.
 - WAV en FLAC van YouTube klinken niet beter dan de bron, die al gecomprimeerd is.

@@ -14,6 +14,8 @@ from urllib.parse import urlparse
 import yt_dlp
 
 H264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+# Anders flitst er op Windows bij elke omzetting een zwart venster op.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 AAC = ["-c:a", "aac", "-b:a", "192k"]
 FASTSTART = ["-movflags", "+faststart"]
 
@@ -208,7 +210,8 @@ class Media:
 def probe(path):
     # Bewust geen ffprobe: die zit niet in imageio-ffmpeg.
     out = subprocess.run([find_ffmpeg(), "-hide_banner", "-i", str(path)], stdin=subprocess.DEVNULL,
-                         capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+                         capture_output=True, text=True, encoding="utf-8", errors="replace",
+                         creationflags=NO_WINDOW).stderr
     media = Media()
     if m := re.search(r"Duration: (\d+):(\d+):([\d.]+)", out):
         media.duration = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
@@ -297,7 +300,7 @@ def convert(src, dst, fmt, progress, cancel: threading.Event, **options):
         raise ConvertError("Dit is geen video- of audiobestand dat ik kan lezen.")
     cmd = build_command(src, dst, fmt, media, **options)
     proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, encoding="utf-8", errors="replace")
+                            text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
     tail = deque(maxlen=30)
     finished = threading.Event()
 

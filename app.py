@@ -8,6 +8,7 @@ import time
 import uuid
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_file
@@ -21,7 +22,7 @@ app = Flask(__name__)
 pool = ThreadPoolExecutor(max_workers=2)
 jobs = {}
 lock = threading.Lock()
-root = Path(tempfile.gettempdir())  # main() en de tests zetten hier een eigen map neer
+root = Path(tempfile.gettempdir())  # workspace() en de tests zetten hier een eigen map neer
 
 
 class Job:
@@ -158,8 +159,21 @@ def result(job_id):
     return send_file(job.output, as_attachment=True, download_name=name + job.output.suffix)
 
 
-def main():
+@contextmanager
+def workspace():
+    """Tijdelijke map voor alle opdrachten; stopt en ruimt alles op bij het afsluiten."""
     global root
+    with tempfile.TemporaryDirectory(prefix="kronos-", ignore_cleanup_errors=True) as tmp:
+        root = Path(tmp)
+        try:
+            yield
+        finally:
+            for job in list(jobs.values()):
+                job.cancel.set()
+            pool.shutdown(cancel_futures=True)
+
+
+def main():
     parser = argparse.ArgumentParser(description="Kronos Converter")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--open", action="store_true", help="open de pagina in de browser")
@@ -168,14 +182,8 @@ def main():
     print(f"Kronos Converter draait op {address} (stoppen: Ctrl+C)")
     if args.open:
         threading.Timer(1, webbrowser.open, [address]).start()
-    with tempfile.TemporaryDirectory(prefix="kronos-", ignore_cleanup_errors=True) as tmp:
-        root = Path(tmp)
-        try:
-            app.run("127.0.0.1", args.port, threaded=True)
-        finally:
-            for job in list(jobs.values()):
-                job.cancel.set()
-            pool.shutdown(cancel_futures=True)
+    with workspace():
+        app.run("127.0.0.1", args.port, threaded=True)
 
 
 if __name__ == "__main__":

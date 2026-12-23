@@ -1,0 +1,49 @@
+name: Windows-installer
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: App met eigen Python samenstellen
+        run: |
+          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+          pip install -q uv
+          uv python install 3.13 --install-dir pythons --no-bin
+          $src = Get-ChildItem pythons -Directory | Where-Object { $_.Name -like 'cpython-3.13.*' -and -not $_.LinkType } | Select-Object -First 1
+          New-Item build -ItemType Directory | Out-Null
+          Copy-Item $src.FullName build\python -Recurse
+          Remove-Item build\python\Lib\EXTERNALLY-MANAGED -ErrorAction Ignore
+          build\python\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt
+          Copy-Item app.py, converter.py, launcher.pyw, installer\kronos.ico build
+          Copy-Item static build\static -Recurse
+      - name: Tests met de meegeleverde Python en ffmpeg
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true; $ErrorActionPreference = 'Stop'
+          uv pip install -q --python build\python\python.exe --target testdeps pytest
+          $env:PYTHONPATH = "$PWD\testdeps"; $env:PYTHONDONTWRITEBYTECODE = '1'
+          build\python\python.exe -m pytest -q
+      - name: Installer bouwen
+        run: |
+          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --version 6.7.1 -y --no-progress }
+          & $iscc /Q "/DBuild=$env:GITHUB_RUN_NUMBER" installer\kronos.iss
+      - name: Installeren, gebruiken en verwijderen
+        run: installer\test.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kronos-Converter-Setup
+          path: |
+            dist/*.exe
+            screen.png
+          compression-level: 0
