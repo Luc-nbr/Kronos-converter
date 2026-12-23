@@ -79,7 +79,7 @@ fn queue_saves_next_to_existing_files_and_keeps_the_source() {
     ids.iter().for_each(|id| queue.remove(*id));
     assert!(queue.views().is_empty());
     assert!(dir.path().join("Mijn vidéo (2).mp3").exists());
-    queue.shutdown();
+    // Geen shutdown(): die stopt ook de programma's van tests die tegelijk draaien.
 }
 
 #[test]

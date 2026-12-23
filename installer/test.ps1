@@ -18,7 +18,13 @@ Install (Resolve-Path dist\Kronos-Converter-Setup.exe).Path
 Start-Process explorer.exe "`"$(Resolve-Path dist\Kronos-Converter-Setup.exe)`""
 $open = $null
 foreach ($i in 1..60) { Start-Sleep 1; $open = Get-Process 'Kronos Converter' -ErrorAction Ignore | Where-Object MainWindowTitle; if ($open) { break } }
-if (-not $open) { throw 'na een dubbelklik op de installer opent de app niet' }
+if (-not $open) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object Drawing.Bitmap $s.Width, $s.Height
+  [Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$PWD\mislukt.png")
+  Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
+  throw 'na een dubbelklik op de installer opent de app niet'
+}
 Write-Host "Dubbelklik: app open na $i s."
 Start-Sleep 3
 $open.CloseMainWindow() | Out-Null

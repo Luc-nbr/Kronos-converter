@@ -7,7 +7,7 @@ Zet YouTube-video's en eigen bestanden om naar andere formaten. Een Windows-app,
 
 ## Installeren
 
-Open `Kronos-Converter-Setup.exe`. Alles zit erin; na de installatie start de app vanzelf en staat er een snelkoppeling op je bureaublad. Versie 1 wordt vervangen.
+Download `Kronos-Converter-Setup.exe` bij de [nieuwste release](https://github.com/Luc-nbr/Kronos-converter/releases/latest) en open het. Alles zit erin; na de installatie start de app vanzelf en staat er een snelkoppeling op je bureaublad. Versie 1 wordt vervangen.
 De installer is niet ondertekend, dus Windows kan waarschuwen: kies **Meer informatie** en dan **Toch uitvoeren**.
 
 GitHub Actions bouwt en test de installer bij elke push (workflow *Windows-installer*, onder *Artifacts*).

@@ -48,7 +48,7 @@ Name: "{autoprograms}\Kronos Converter"; Filename: "{app}\Kronos Converter.exe"
 Name: "{autodesktop}\Kronos Converter"; Filename: "{app}\Kronos Converter.exe"
 
 [Run]
-Filename: "{app}\Kronos Converter.exe"; Flags: nowait skipifsilent
+Filename: "{app}\Kronos Converter.exe"; Flags: nowait; Check: Opened or not WizardSilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -66,11 +66,20 @@ begin
     or RegQueryStringValue(HKCU, 'Software\' + Key, 'pv', V)) and (V <> '') and (V <> '0.0.0.0');
 end;
 
-{ Zonder andere pagina's toont Inno deze toch, ondanks DisableReadyPage. Klik zelf door: openen is genoeg. }
-procedure CurPageChanged(CurPageID: Integer);
+function Opened: Boolean;
 begin
-  if (CurPageID = wpReady) and not WizardSilent then
-    WizardForm.NextButton.OnClick(WizardForm.NextButton);
+  Result := Pos('/KRONOSOPEN', Uppercase(GetCmdTail)) > 0;
+end;
+
+{ Inno vraagt altijd minstens één klik. Start daarom bij gewoon openen opnieuw in de stille stand:
+  dan is er alleen een voortgangsbalk. }
+function InitializeSetup: Boolean;
+var
+  Code: Integer;
+begin
+  Result := True;
+  if not WizardSilent then
+    Result := not Exec(ExpandConstant('{srcexe}'), '/SILENT /KRONOSOPEN', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
 { Tauri tekent zijn venster met WebView2. Windows 11 heeft dat al; op een oude Windows 10 halen we het op. }
