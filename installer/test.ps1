@@ -22,7 +22,10 @@ if ($target -ne "$app\Kronos Converter.exe") { throw "snelkoppeling wijst naar $
 
 & "$app\tools\ffmpeg.exe" -v error -y -f lavfi -i testsrc=duration=2 -f lavfi -i sine=duration=2 clip.mkv
 $before = & "$app\tools\yt-dlp.exe" --version
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+# Een omgevingsvariabele negeert WebView2 hier; beleid van de testmachine niet.
+$policy = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+New-Item $policy -Force | Out-Null
+New-ItemProperty $policy -Name 'Kronos Converter.exe' -Value '--remote-debugging-port=9222' -Force | Out-Null
 $run = Start-Process "$app\Kronos Converter.exe" -PassThru -RedirectStandardError app.log
 try {
   node installer\test_app.mjs "$PWD\clip.mkv"

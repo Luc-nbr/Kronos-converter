@@ -11,6 +11,19 @@ defaults:
 env:
   PSNativeCommandUseErrorActionPreference: true
 jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: test-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: python scripts/fetch_tools.py
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
   build:
     runs-on: windows-latest
     timeout-minutes: 30
@@ -21,14 +34,12 @@ jobs:
           path: |
             ~/.cargo/registry
             src-tauri/target
-          key: cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+          key: build-${{ hashFiles('src-tauri/Cargo.lock') }}
       - name: Hulpprogramma's ophalen
         run: |
           python scripts/fetch_tools.py
           if ($LASTEXITCODE) { exit 1 }
           npm ci --no-audit --no-fund
-      - name: Rust-tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - name: Tauri-app bouwen
         run: npm run build
       - name: Installer bouwen
