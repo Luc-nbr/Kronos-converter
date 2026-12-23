@@ -8,7 +8,8 @@ for (let i = 0; i < 40 && !browser; i++) {
   browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => new Promise(r => setTimeout(r, 500)));
 }
 if (!browser) throw new Error('venster komt niet op');
-const page = browser.contexts()[0].pages()[0];
+// De verbinding kan er eerder zijn dan het venster.
+const page = browser.contexts()[0].pages()[0] ?? await browser.contexts()[0].waitForEvent('page', { timeout: 20000 });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => m.type() === 'error' && errors.push(m.text()));

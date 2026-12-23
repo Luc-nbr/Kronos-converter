@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -42,6 +42,14 @@ jobs:
           npm ci --no-audit --no-fund
       - name: Tauri-app bouwen
         run: npm run build
+      # Meteen bewaren, zodat een mislukte test verderop de volgende build niet traag maakt.
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: build-${{ hashFiles('src-tauri/Cargo.lock') }}
+        continue-on-error: true
       - name: Installer bouwen
         run: |
           $ErrorActionPreference = 'Stop'
