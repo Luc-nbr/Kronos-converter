@@ -1,0 +1,28 @@
+name: diagnose (tijdelijk)
+on: push
+permissions: { contents: read, actions: read }
+jobs:
+  d:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download 51335151353 -R ${{ github.repository }} -n Kronos-Converter-Setup -D s
+          $setup = (Get-ChildItem s -Recurse -Filter *.exe | Select-Object -First 1).FullName
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($n) { $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $s.Width, $s.Height
+            [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$PWD\$n.png") }
+          "Over versie 1: start diagnose"
+          "handtekening: " + (Get-AuthenticodeSignature $setup).Status
+          Start-Process explorer.exe "`"$setup`""
+          foreach ($i in 1..8) { Start-Sleep 5; Shot "stap$i"
+            "t=$($i*5) " + ((Get-Process | Where-Object { $_.MainWindowTitle -and $_.Name -match 'Kronos' } | ForEach-Object { "$($_.Name) [$($_.MainWindowTitle)]" }) -join '; ') }
+          $app = "$env:LOCALAPPDATA\Programs\Kronos Converter"
+          Get-ChildItem $app -Recurse -ErrorAction Ignore | Format-Table Length, FullName -AutoSize | Out-String -Width 200
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find 'VC\Tools\MSVC\**\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          foreach ($e in Get-ChildItem $app -Recurse -Filter *.exe) { "== $($e.Name)"; (& $vs /nologo /dependents $e.FullName | Select-String '\.dll').Line.Trim() -join ', ' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: diag, path: "*.png" }
