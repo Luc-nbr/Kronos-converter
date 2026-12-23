@@ -49,7 +49,7 @@ Name: "{autoprograms}\Kronos Converter"; Filename: "{app}\Kronos Converter.exe"
 Name: "{autodesktop}\Kronos Converter"; Filename: "{app}\Kronos Converter.exe"
 
 [Run]
-Filename: "{app}\Kronos Converter.exe"; Flags: nowait; Check: Opened
+Filename: "{app}\Kronos Converter.exe"; Flags: nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -67,24 +67,12 @@ begin
     or RegQueryStringValue(HKCU, 'Software\' + Key, 'pv', V)) and (V <> '') and (V <> '0.0.0.0');
 end;
 
-function Opened: Boolean;
+{ Inno toont altijd minstens één pagina. Klik die zelf door, via de berichtenrij: tijdens
+  deze aanroep is het venster nog niet zover en gaat een directe klik verloren. }
+procedure CurPageChanged(CurPageID: Integer);
 begin
-  Result := Pos('/KRONOSOPEN', Uppercase(GetCmdTail)) > 0;
-end;
-
-{ Inno vraagt altijd minstens één klik. Start daarom bij gewoon openen opnieuw in de stille stand:
-  dan is er alleen een voortgangsbalk. }
-function InitializeSetup: Boolean;
-var
-  Code: Integer;
-begin
-  Result := True;
-  Log(Format('Opdrachtregel: %s, stil: %d', [GetCmdTail, Ord(WizardSilent)]));
-  if Pos('SILENT', Uppercase(GetCmdTail)) = 0 then
-  begin
-    Result := not Exec(ExpandConstant('{srcexe}'), '/SILENT /KRONOSOPEN', '', SW_SHOWNORMAL, ewNoWait, Code);
-    Log(Format('Opnieuw gestart: %d, code %d %s', [Ord(not Result), Code, SysErrorMessage(Code)]));
-  end;
+  if (CurPageID = wpReady) and not WizardSilent then
+    PostMessage(WizardForm.NextButton.Handle, $00F5, 0, 0);
 end;
 
 { Tauri tekent zijn venster met WebView2. Windows 11 heeft dat al; op een oude Windows 10 halen we het op. }
