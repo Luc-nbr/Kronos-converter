@@ -25,11 +25,12 @@ jobs:
             [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$PWD\$n.png")
             Get-Process 'Kronos Converter', msedgewebview2 -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 2
           }
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-          Start-Process $exe; Look verhoogd
-          [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', '--remote-debugging-port=9222', 'User')
-          runas /trustlevel:0x20000 "`"$exe`""; Look gewoon
-          Start-Process explorer.exe "`"$exe`""; Look verkenner
+          foreach ($hive in 'HKCU', 'HKLM') {
+            $k = "${hive}:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $k -Force | Out-Null
+            New-ItemProperty $k -Name 'Kronos Converter.exe' -Value '--remote-debugging-port=9222' -Force | Out-Null
+            Start-Process $exe; Look $hive
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: diag, path: "*.png" }
