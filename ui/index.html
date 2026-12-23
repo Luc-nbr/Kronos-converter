@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kronos Converter</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Kronos Converter</h1>
+  <p class="soft">Zet een YouTube-video of een eigen bestand om naar audio of video.</p>
+  <form id="form" novalidate>
+    <div>
+      <label for="url">YouTube-link</label>
+      <input type="text" id="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…">
+      <div class="file">
+        <button type="button" id="pick">Of kies een bestand</button>
+        <span id="fileName" class="soft">Slepen naar dit venster kan ook.</span>
+        <button type="button" id="unpick" hidden>Weghalen</button>
+      </div>
+    </div>
+    <fieldset>
+      <legend>Omzetten naar</legend>
+      <p class="soft" id="hint"></p>
+      <p class="gap">Video</p><div class="formats" id="video"></div>
+      <p>Audio</p><div class="formats" id="audio"></div>
+    </fieldset>
+    <div id="heightBox"><label for="height">Maximale beeldkwaliteit</label>
+      <select id="height"><option value="2160">4K (2160p)</option><option value="1440">1440p</option><option value="1080" selected>1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select></div>
+    <div id="bitrateBox" hidden><label for="bitrate">Geluidskwaliteit</label>
+      <select id="bitrate"><option value="0">Beste (origineel waar het kan)</option><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192" selected>192 kbps</option><option value="128">128 kbps</option></select></div>
+    <div>
+      <span class="label" id="folderLabel">Opslaan in</span>
+      <div class="file"><button type="button" id="pickFolder" aria-describedby="folder">Andere map</button><span id="folder" class="soft"></span></div>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <button class="primary" id="go">Omzetten</button>
+  </form>
+  <section id="queue" hidden>
+    <h2>Bestanden</h2>
+    <ul id="jobs" class="gap"></ul>
+  </section>
+</main>
+<script src="main.js"></script>
+</body>
+</html>

@@ -4,40 +4,53 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+defaults:
+  run:
+    shell: pwsh
+env:
+  PSNativeCommandUseErrorActionPreference: true
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: pwsh
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: App met eigen Python samenstellen
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: Hulpprogramma's ophalen
         run: |
-          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
-          pip install -q uv
-          uv python install 3.13 --install-dir pythons --no-bin
-          $src = Get-ChildItem pythons -Directory | Where-Object { $_.Name -like 'cpython-3.13.*' -and -not $_.LinkType } | Select-Object -First 1
-          New-Item build -ItemType Directory | Out-Null
-          Copy-Item $src.FullName build\python -Recurse
-          Remove-Item build\python\Lib\EXTERNALLY-MANAGED -ErrorAction Ignore
-          build\python\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt
-          Copy-Item app.py, converter.py, launcher.pyw, installer\kronos.ico build
-          Copy-Item static build\static -Recurse
-      - name: Tests met de meegeleverde Python en ffmpeg
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true; $ErrorActionPreference = 'Stop'
-          uv pip install -q --python build\python\python.exe --target testdeps pytest
-          $env:PYTHONPATH = "$PWD\testdeps"; $env:PYTHONDONTWRITEBYTECODE = '1'
-          build\python\python.exe -m pytest -q
+          python scripts/fetch_tools.py
+          if ($LASTEXITCODE) { exit 1 }
+          npm ci --no-audit --no-fund
+      - name: Rust-tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - name: Tauri-app bouwen
+        run: npm run build
       - name: Installer bouwen
         run: |
-          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          New-Item build, webview2 -ItemType Directory | Out-Null
+          Copy-Item 'src-tauri\target\release\Kronos Converter.exe' build
+          Copy-Item tools build\tools -Recurse
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile webview2\MicrosoftEdgeWebview2Setup.exe
+          $sig = Get-AuthenticodeSignature webview2\MicrosoftEdgeWebview2Setup.exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike '*O=Microsoft Corporation*') { throw 'WebView2-installer is niet van Microsoft' }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup --version 6.7.1 -y --no-progress }
           & $iscc /Q "/DBuild=$env:GITHUB_RUN_NUMBER" installer\kronos.iss
+          if ($LASTEXITCODE) { throw 'Inno Setup mislukt' }
+      - name: Versie 1 ophalen om het overstappen te testen
+        continue-on-error: true  # het oude bestand verloopt na 90 dagen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 51324771473 -n Kronos-Converter-Setup -D v1
       - name: Installeren, gebruiken en verwijderen
+        timeout-minutes: 8
         run: installer\test.ps1
       - uses: actions/upload-artifact@v4
         if: always()
@@ -45,5 +58,6 @@ jobs:
           name: Kronos-Converter-Setup
           path: |
             dist/*.exe
-            screen.png
+            *.png
+            setup.log
           compression-level: 0

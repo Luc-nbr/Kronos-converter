@@ -1,0 +1,13 @@
+{
+  "name": "kronos-converter",
+  "private": true,
+  "scripts": {
+    "tools": "python scripts/fetch_tools.py",
+    "dev": "tauri dev",
+    "build": "tauri build --no-bundle"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "playwright-core": "^1.57.0"
+  }
+}

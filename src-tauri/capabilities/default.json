@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Het hoofdvenster mag alleen de basis en onze eigen opdrachten gebruiken",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
