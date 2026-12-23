@@ -17,7 +17,7 @@ jobs:
           "Over versie 1: start diagnose"
           "handtekening: " + (Get-AuthenticodeSignature $setup).Status
           Start-Process explorer.exe "`"$setup`""
-          foreach ($i in 1..8) { Start-Sleep 5; Shot "stap$i"
+          foreach ($i in 1..8) { Start-Sleep 5; if ($i -eq 1) { [void](New-Object -ComObject WScript.Shell).AppActivate('Setup - Kronos'); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('{ENTER}') }; Shot "stap$i"
             "t=$($i*5) " + ((Get-Process | Where-Object { $_.MainWindowTitle -and $_.Name -match 'Kronos' } | ForEach-Object { "$($_.Name) [$($_.MainWindowTitle)]" }) -join '; ') }
           $app = "$env:LOCALAPPDATA\Programs\Kronos Converter"
           Get-ChildItem $app -Recurse -ErrorAction Ignore | Format-Table Length, FullName -AutoSize | Out-String -Width 200
