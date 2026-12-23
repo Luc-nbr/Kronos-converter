@@ -18,6 +18,9 @@ button, .button { font:inherit; font-weight:600; min-height:44px; padding:0 16px
   display:inline-flex; align-items:center; justify-content:center; text-decoration:none;
   border:1px solid var(--line); background:var(--panel); color:inherit }
 .primary { background:var(--accent); border-color:var(--accent); color:var(--on) }
+/* Blijft in beeld, ook in een laag venster. */
+#submit { position:sticky; bottom:0; background:var(--bg); padding:12px 0 16px }
+#error { margin-bottom:10px }
 #go { min-height:52px; width:100% } button:disabled { opacity:.6; cursor:default }
 .file { display:flex; gap:12px; align-items:center; margin-top:10px; flex-wrap:wrap }
 #fileName, #folder { overflow-wrap:anywhere; min-width:0 }

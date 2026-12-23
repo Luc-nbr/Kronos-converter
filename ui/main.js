@@ -85,6 +85,7 @@ $('form').onsubmit = async e => {
     setFile(null);
     $('url').value = '';
     await refresh();
+    $('queue').scrollIntoView({ block: 'nearest' });
   } catch (error) { fail(String(error)); }
 };
 
