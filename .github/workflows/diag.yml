@@ -1,0 +1,35 @@
+name: diagnose (tijdelijk)
+on: push
+permissions: { contents: read, actions: read }
+jobs:
+  d:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download 51330584481 -R ${{ github.repository }} -n Kronos-Converter-Setup -D s
+          $setup = Get-ChildItem s -Recurse -Filter *.exe | Select-Object -First 1
+          Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Kronos Converter\Kronos Converter.exe"
+          "admin: " + ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')
+          function Look($n) {
+            Start-Sleep 12
+            "=== $n"
+            Get-Process 'Kronos Converter' -ErrorAction Ignore | Format-List Id, MainWindowTitle, Responding
+            Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -notmatch '--type=' | ForEach-Object CommandLine
+            try { (Invoke-WebRequest http://127.0.0.1:9222/json/list -TimeoutSec 3).Content } catch { "poort: $_" }
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $s.Width, $s.Height
+            [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$PWD\$n.png")
+            Get-Process 'Kronos Converter', msedgewebview2 -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 2
+          }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          Start-Process $exe; Look verhoogd
+          [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', '--remote-debugging-port=9222', 'User')
+          runas /trustlevel:0x20000 "`"$exe`""; Look gewoon
+          Start-Process explorer.exe "`"$exe`""; Look verkenner
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: diag, path: "*.png" }
